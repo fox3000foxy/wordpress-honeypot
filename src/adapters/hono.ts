@@ -7,8 +7,8 @@ function resolveConfig(
 	reqHost?: string,
 ): SiteConfig {
 	return {
-		domain: config?.domain || reqHost || "localhost",
 		...config,
+		domain: config?.domain || reqHost || "localhost",
 	};
 }
 

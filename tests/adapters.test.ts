@@ -75,6 +75,13 @@ describe("expressMiddleware", () => {
     expect(res._body).toContain("public.example.com");
   });
 
+  it.each([undefined, ""])("keeps fallback domain for empty config: %s", (domain) => {
+    const mw = expressMiddleware({ domain });
+    const res = mockExpressRes();
+    mw(mockExpressReq("/home/help", { host: "fallback.example" }), res, vi.fn());
+    expect(res._body).toContain("fallback.example");
+  });
+
   it("config domain overrides auto-detect", () => {
     const mw = expressMiddleware({ ...config, domain: "override.com" });
     const req = mockExpressReq("/.env", { host: "detected.com" });
