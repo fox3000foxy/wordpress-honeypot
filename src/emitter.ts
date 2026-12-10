@@ -52,7 +52,7 @@ export class HoneypotEmitter extends EventEmitter<HoneypotEvents> {
 	constructor() {
 		super();
 		this.on("hit", (hit) => {
-			if (this.hits.size > 10_000) this.hits.clear();
+			if (!this.hits.has(hit.endpoint) && this.hits.size >= 10_000) this.hits.clear();
 			this.hits.set(hit.endpoint, (this.hits.get(hit.endpoint) ?? 0) + 1);
 		});
 	}

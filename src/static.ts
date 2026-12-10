@@ -6,9 +6,9 @@ const filledCache = new Map<string, string>();
 
 function loadRaw(rel: string): string | null {
 	if (rawCache.has(rel)) return rawCache.get(rel)!;
-	const content = FILES[rel];
+	const content = Object.hasOwn(FILES, rel) ? FILES[rel] : undefined;
 	if (content === undefined) return null;
-	if (rawCache.size > 2_000) rawCache.clear();
+	if (rawCache.size >= 2_000) rawCache.clear();
 	rawCache.set(rel, content);
 	return content;
 }
@@ -82,7 +82,7 @@ export function loadWww(rel: string, config: SiteConfig): string | null {
 	if (raw === null) return null;
 
 	const filled = fill(raw, config);
-	if (filledCache.size > 500) filledCache.clear();
+	if (filledCache.size >= 500) filledCache.clear();
 	filledCache.set(key, filled);
 	return filled;
 }
