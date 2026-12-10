@@ -30,3 +30,15 @@ describe("conditional HTTP responses", () => {
     expect(applyConditionalRequest({ ...response, status: 404 }, { "if-none-match": tag }).status).toBe(404);
   });
 });
+
+it("does not advertise a volatile Last-Modified validator", () => {
+  const result = applyConditionalRequest({ ...response, headers: { ...response.headers, "Last-Modified": new Date().toUTCString() } }, {});
+  expect(result.headers["Last-Modified"]).toBeUndefined();
+});
+
+it("adds baseline response security headers", () => {
+  const result = applyConditionalRequest(response, {});
+  expect(result.headers["X-Content-Type-Options"]).toBe("nosniff");
+  expect(result.headers["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
+  expect(result.headers["X-Frame-Options"]).toBe("SAMEORIGIN");
+});

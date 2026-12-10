@@ -26,8 +26,8 @@
 
 ### HTTP correctness
 
-- [ ] Expand status, content type and method contract coverage.
-- [ ] Test malformed request inputs and framework-specific edge cases.
+- [x] Expand status, content type and method contract coverage.
+- [x] Test malformed request inputs and framework-specific edge cases.
 - [x] Verify Fastify plugin registration and encapsulation.
 
 ### Performance

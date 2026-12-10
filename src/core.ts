@@ -754,13 +754,11 @@ function detectContentType(body: string): string {
  * @returns Headers object with `X-Powered-By`, `Server`, `X-Backend-Server`
  */
 export function getPhpHeaders(config: SiteConfig): Record<string, string> {
-	const now = new Date();
 	return {
 		"X-Powered-By": `PHP/${config.phpVersion ?? "7.4.33"}`,
 		Server: config.serverSoftware ?? "Apache/2.4.51 (Debian)",
 		"X-Backend-Server": config.serverName ?? "web-01",
 		"X-Cache": "MISS",
-		"Last-Modified": now.toUTCString(),
 		ETag: `"${Date.now().toString(36)}"`,
 	};
 }
