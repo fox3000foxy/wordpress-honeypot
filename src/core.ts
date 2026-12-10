@@ -542,11 +542,15 @@ const SPECIFIC_ROUTES: Record<string, Gen> = {
 // ─── CLASSIFIER ──────────────────────────────────────────────────────────────
 
 function classify(endpoint: string): Gen | null {
-	const specific = SPECIFIC_ROUTES[endpoint];
+	const specific = Object.hasOwn(SPECIFIC_ROUTES, endpoint)
+		? SPECIFIC_ROUTES[endpoint]
+		: undefined;
 	if (specific) return specific;
 
 	// Try static file first (exact match)
-	const file = FILE_MAP[endpoint];
+	const file = Object.hasOwn(FILE_MAP, endpoint)
+		? FILE_MAP[endpoint]
+		: undefined;
 	if (file) {
 		if (endpoint === "/robots.txt") {
 			return (c) => {
@@ -643,7 +647,9 @@ export function getHoneypotResponse(
 	endpoint: string,
 ): HoneypotResponse | null {
 	// Check specific routes first (these can have status codes)
-	const specific = SPECIFIC_ROUTES[endpoint];
+	const specific = Object.hasOwn(SPECIFIC_ROUTES, endpoint)
+		? SPECIFIC_ROUTES[endpoint]
+		: undefined;
 	if (specific) {
 		const body = specific(config);
 		return {
@@ -657,7 +663,9 @@ export function getHoneypotResponse(
 	}
 
 	// Check FILE_MAP
-	const file = FILE_MAP[endpoint];
+	const file = Object.hasOwn(FILE_MAP, endpoint)
+		? FILE_MAP[endpoint]
+		: undefined;
 	if (file) {
 		const raw = loadWww(file, config);
 		if (raw) {

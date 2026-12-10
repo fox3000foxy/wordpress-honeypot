@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { getResponse, getHoneypotResponse, getPhpHeaders } from "../../src/index.js";
+import { getResponse, getHoneypotResponse, getPhpHeaders, generateMockup } from "../../src/index.js";
 
 const config = { domain: "example.test", dbUser: "test_user" };
 
 describe("core response contracts", () => {
   it("returns 404 for unknown endpoints", () => {
     expect(getResponse(config, "/unknown-test-route").status).toBe(404);
+  });
+
+  it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])("rejects inherited route names: %s", (endpoint) => {
+    expect(getHoneypotResponse(config, endpoint)).toBeNull();
+    expect(getResponse(config, endpoint).status).toBe(404);
+    expect(typeof generateMockup(config, endpoint)).toBe("string");
   });
 
   it("preserves unrelated routes", () => {
