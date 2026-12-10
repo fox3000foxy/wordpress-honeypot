@@ -19,6 +19,10 @@
 - [ ] Document deployment-managed, persistent public fixture configuration per domain.
 - [ ] Validate isolation between configured instances and stability across restarts.
 - [ ] Evaluate explicit fixture updates without automatic rotation or real credentials.
+- [ ] Generate clearly non-operational public test fixtures automatically at initialization, scoped to each configured domain.
+- [ ] Define deployment-managed persistence and consistent reuse across requests, restarts and templates.
+- [ ] Support optional explicit fixture rotation and verify Node.js and Cloudflare Workers compatibility.
+- [ ] Test generated fixture isolation, stability and non-operational properties.
 
 ### HTTP correctness
 
@@ -45,4 +49,4 @@
 - [ ] Pass the full CI battery before creating a release tag.
 - [ ] Verify automated npm publication and the latest dist-tag.
 
-No release date is committed. Automatic generation of realistic secrets is not part of this milestone.
+No release date is committed. Generated fixtures must be non-operational public test data; real credentials and detection-evasion optimizations are outside the scope.
