@@ -46,3 +46,13 @@ it("serves the sitemap as XML", () => {
   expect(response?.status).toBe(200);
   expect(response?.headers["Content-Type"]).toContain("application/xml");
 });
+
+it.each(["bad<script>.example", "example.test/path", "a.test,b.test", "bad host", "-bad.test", "a..test"])("rejects invalid request host: %s", async (host) => {
+  const { detectDomain } = await import("../../src/index.js");
+  expect(detectDomain({ headers: { host } })).toBeUndefined();
+});
+
+it("normalizes DNS host casing", async () => {
+  const { detectDomain } = await import("../../src/index.js");
+  expect(detectDomain({ headers: { host: "WWW.Example.TEST:443" } })).toBe("example.test");
+});

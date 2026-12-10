@@ -778,7 +778,11 @@ export function detectDomain(req: {
 	const host = req.headers["x-forwarded-host"] || req.headers.host;
 	if (!host) return undefined;
 	const h = Array.isArray(host) ? (host[0] ?? "") : host;
-	return h.replace(/:\d+$/, "").replace(/^www\./, "") || undefined;
+	const domain = h.trim().replace(/:\d+$/, "").toLowerCase().replace(/^www\./, "");
+	if (domain.length > 253 || !domain.split(".").every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+		return undefined;
+	}
+	return domain;
 }
 
 // Build a fast lookup Set from FILE_MAP + SPECIFIC_ROUTES + exact ALL_ENDPOINTS.
