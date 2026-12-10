@@ -333,6 +333,10 @@ The middleware uses `classifySpecific()` to check if a path is a known honeypot 
 
 All files from `www/` are embedded at build time as a `Record<string, string>` map. No `node:fs` required — works on Cloudflare Workers, Deno, and other edge runtimes.
 
+### Configuration lifetime
+
+Keep explicitly configured public fixture values in your deployment configuration if they must survive process restarts. The in-memory template cache is disposable and does not persist configuration. Changing a configured value requires updating the deployment configuration; the library does not automatically rotate values. Never supply real credentials.
+
 ## Cloudflare Workers
 
 The Hono adapter is tested locally under workerd. All honeypot files are embedded at build time, so no `node:fs` is required. Enable `nodejs_compat` when using `HoneypotEmitter`, which imports `node:events`. To reproduce the runtime smoke test, run `npm run build` followed by `node scripts/test-workers.mjs`.

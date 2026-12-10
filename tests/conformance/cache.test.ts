@@ -14,3 +14,13 @@ it("does not reinterpret configured values as template placeholders", () => {
   expect(body).toContain("fox3k_literal");
   expect(body).not.toContain("other_literal");
 });
+
+it("keeps explicit public fixture configuration stable after cache eviction", () => {
+  const config = { domain: "fixture.example", dbName: "fixture_database", dbUser: "fixture_user", dbPassword: "PUBLIC_TEST_FIXTURE" };
+  const before = loadWww("wp-config.php", config);
+  expect(before).toContain("PUBLIC_TEST_FIXTURE");
+  for (let i = 0; i < 510; i++) {
+    loadWww("wp-config.php", { domain: `fixture-${i}.example` });
+  }
+  expect(loadWww("wp-config.php", { ...config })).toBe(before);
+});
