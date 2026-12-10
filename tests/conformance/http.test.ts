@@ -30,13 +30,21 @@ describe("node HTTP integration", () => {
         expect(response.status).toBe(202);
         expect(await response.text()).toBe("application");
       }
-      const get = await fetch(base + "/sitemap-0.xml");
-      const head = await fetch(base + "/sitemap-0.xml", { method: "HEAD" });
+      const get = await fetch(base + "/readme.html");
+      const head = await fetch(base + "/readme.html", { method: "HEAD" });
       expect(get.status).toBe(200);
       expect(head.status).toBe(get.status);
       expect(head.headers.get("content-type")).toBe(get.headers.get("content-type"));
       expect(head.headers.get("content-length")).toBe(get.headers.get("content-length"));
       expect(await get.text()).not.toBe("");
+      expect(get.headers.get("etag")).toMatch(/^W\//);
+      expect(get.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(get.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+      expect(get.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+      const cached = await fetch(base + "/readme.html", { headers: { "If-None-Match": get.headers.get("etag") ?? "" } });
+      expect(cached.status).toBe(304);
+      expect(cached.headers.get("etag")).toBe(get.headers.get("etag"));
+      expect(await cached.text()).toBe("");
       expect(await head.text()).toBe("");
       const loginGet = await fetch(base + "/wp-login.php");
       const loginHead = await fetch(base + "/wp-login.php", { method: "HEAD" });

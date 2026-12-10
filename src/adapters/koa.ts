@@ -80,6 +80,6 @@ export function koaMiddleware(
 		}
 
 		ctx.status = response.status;
-		ctx.body = response.body;
+		ctx.body = response.status === 304 ? null : response.body;
 	};
 }

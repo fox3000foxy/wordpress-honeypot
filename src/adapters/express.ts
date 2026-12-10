@@ -82,6 +82,7 @@ export function expressMiddleware(
 			res.setHeader(key, value);
 		}
 
+		if (response.status === 304) return res.status(304).end();
 		res.status(response.status).send(response.body);
 	};
 }

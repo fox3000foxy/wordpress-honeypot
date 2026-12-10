@@ -11,7 +11,7 @@ import { koaMiddleware } from "../../src/adapters/koa.js";
 
 const config = { domain: "test.example" };
 const options = { exclude: ["/wp-login.php"] };
-async function verify(call: (path: string, method?: string) => Promise<Response>) {
+async function verify(call: (path: string, method?: string, headers?: Record<string, string>) => Promise<Response>) {
   for (const path of ["/custom-app-route", "/wp-login.php?test=1"]) {
     const response = await call(path);
     expect(response.status).toBe(202);
@@ -24,23 +24,32 @@ async function verify(call: (path: string, method?: string) => Promise<Response>
       expect(await response.text()).toBe("application");
     }
   }
-  const response = await call("/sitemap-0.xml");
+  const response = await call("/readme.html");
   expect(response.status).toBe(200);
-  expect(response.headers.get("content-type")).toContain("application/xml");
+  expect(response.headers.get("content-type")).toContain("text/html");
   expect(await response.text()).not.toBe("");
-  const head = await call("/sitemap-0.xml", "HEAD");
+  for (const header of ["x-content-type-options", "referrer-policy", "x-frame-options"]) {
+    expect(response.headers.get(header)).toBeTruthy();
+  }
+  const etag = response.headers.get("etag");
+  expect(etag).toMatch(/^W\//);
+  const cached = await call("/readme.html", "GET", { "If-None-Match": etag ?? "" });
+  expect(cached.status).toBe(304);
+  expect(cached.headers.get("etag")).toBe(etag);
+  expect(await cached.text()).toBe("");
+  const head = await call("/readme.html", "HEAD");
   expect(head.status).toBe(response.status);
   expect(head.headers.get("content-type")).toBe(response.headers.get("content-type"));
   expect(head.headers.get("content-length")).toBe(response.headers.get("content-length"));
   expect(await head.text()).toBe("");
-  const login = await call("/sitemap-0.xml");
+  const login = await call("/readme.html");
   for (const method of ["POST", "PUT", "DELETE", "OPTIONS"]) {
-    const result = await call("/sitemap-0.xml", method);
+    const result = await call("/readme.html", method);
     expect(result.status).toBe(200);
     expect(result.headers.get("content-type")).toBe(login.headers.get("content-type"));
     expect(await result.text()).toBe(await login.clone().text());
   }
-  const loginHead = await call("/sitemap-0.xml", "HEAD");
+  const loginHead = await call("/readme.html", "HEAD");
   expect(loginHead.status).toBe(login.status);
   expect(loginHead.headers.get("content-length")).toBe(login.headers.get("content-length"));
   expect(await loginHead.text()).toBe("");
@@ -50,7 +59,7 @@ async function withServer(server: ReturnType<typeof createServer>, run: typeof v
   try {
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Missing TCP address");
-    await run((path, method) => fetch(`http://127.0.0.1:${address.port}${path}`, { method }));
+    await run((path, method, headers) => fetch(`http://127.0.0.1:${address.port}${path}`, { method, headers }));
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -73,17 +82,17 @@ describe("framework integration", () => {
     const app = new Hono();
     app.use("*", honoMiddleware(config, options));
     app.all("*", (c) => c.text("application", 202));
-    await verify((path, method) => app.request(path, { method }));
+    await verify((path, method, headers) => app.request(path, { method, headers }));
   });
   it("fastify", async () => {
     const app = Fastify();
     fastifyPlugin(app, { ...config, ...options });
     app.all("/*", (_req, reply) => reply.code(202).send("application"));
     try {
-      await verify(async (path, method) => {
-        const result = await app.inject({ url: path, method: (method || "GET") as "GET" });
+      await verify(async (path, method, headers) => {
+        const result = await app.inject({ url: path, method: (method || "GET") as any, headers });
         if (method === "HEAD") expect(result.body).toBe("");
-        return new Response(method === "HEAD" ? null : result.body, { status: result.statusCode, headers: result.headers as Record<string, string> });
+        return new Response(method === "HEAD" || result.statusCode === 304 ? null : result.body, { status: result.statusCode, headers: result.headers as Record<string, string> });
       });
     } finally { await app.close(); }
   });

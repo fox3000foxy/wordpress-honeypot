@@ -82,6 +82,6 @@ export function honoMiddleware(
 			c.header(key, value);
 		}
 
-		return c.body(response.body, response.status as any);
+		return c.body(response.status === 304 ? null : response.body, response.status as any);
 	};
 }

@@ -80,6 +80,7 @@ export function fastifyPlugin(
 			reply.header(key, value);
 		}
 
+		if (response.status === 304) return reply.code(304).send();
 		reply.code(response.status).send(response.body);
 	});
 }
