@@ -76,3 +76,19 @@ describe("framework integration", () => {
     } finally { await app.close(); }
   });
 });
+
+it("keeps registered Fastify hooks inside their plugin scope", async () => {
+  const app = Fastify();
+  app.get("/application", async () => "application");
+  await app.register(async (scope) => {
+    fastifyPlugin(scope, { domain: "test.example", exclude: ["/application"] });
+    scope.get("/application", async () => "scoped application");
+  }, { prefix: "/test" });
+  try {
+    const result = await app.inject({ url: "/application" });
+    expect(result.statusCode).toBe(200);
+    expect(result.body).toBe("application");
+    const outside = await app.inject({ url: "/wp-login.php" });
+    expect(outside.statusCode).toBe(404);
+  } finally { await app.close(); }
+});

@@ -28,7 +28,7 @@
 
 - [ ] Expand status, content type and method contract coverage.
 - [ ] Test malformed request inputs and framework-specific edge cases.
-- [ ] Verify Fastify plugin registration and encapsulation.
+- [x] Verify Fastify plugin registration and encapsulation.
 
 ### Performance
 

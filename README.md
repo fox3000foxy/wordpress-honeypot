@@ -585,3 +585,8 @@ Keep this record outside request handling and restore the same arguments when
 initializing a test. Update the revision explicitly when changing test data.
 The package does not read or write deployment storage, and this record is not
 an authentication secret.
+
+Fastify registration note: `app.register(fastifyPlugin, options)` creates an
+encapsulated plugin scope. Its hooks do not apply to sibling or parent routes.
+The direct invocation used in integration tests has different scope semantics.
+Verify route isolation in your own application before deployment.
