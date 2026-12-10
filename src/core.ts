@@ -736,10 +736,10 @@ export function getHoneypotResponse(
 }
 
 function detectContentType(body: string): string {
+	if (body.startsWith("<?xml")) return "application/xml; charset=UTF-8";
 	if (
 		body.startsWith("<!DOCTYPE") ||
-		body.startsWith("<html") ||
-		body.startsWith("<?xml")
+		body.startsWith("<html")
 	)
 		return "text/html; charset=UTF-8";
 	if (body.startsWith("{") || body.startsWith("["))

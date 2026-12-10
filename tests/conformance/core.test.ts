@@ -36,3 +36,13 @@ describe("core response contracts", () => {
     expect(getPhpHeaders({ ...config, phpVersion: "8.3.0" })["X-Powered-By"]).toBe("PHP/8.3.0");
   });
 });
+
+it("serves the embedded home page", () => {
+  expect(getHoneypotResponse({ domain: "example.test" }, "/")?.status).toBe(200);
+});
+
+it("serves the sitemap as XML", () => {
+  const response = getHoneypotResponse({ domain: "example.test" }, "/sitemap-0.xml");
+  expect(response?.status).toBe(200);
+  expect(response?.headers["Content-Type"]).toContain("application/xml");
+});
