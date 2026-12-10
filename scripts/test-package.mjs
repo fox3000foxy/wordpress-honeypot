@@ -26,6 +26,12 @@ try {
     throw new Error("Public fixture differs between independent processes or module formats");
   }
   console.log("Public fixture stable across independent processes and module formats");
+  const generate = (esm) => execFileSync(process.execPath, esm ? ["--input-type=module", "-e", 'import { createTestFixture } from "wordpress-honeypot"; console.log(JSON.stringify(createTestFixture("staging.example", "test-seed")));'] : ["-e", 'const { createTestFixture } = require("wordpress-honeypot"); console.log(JSON.stringify(createTestFixture("staging.example", "test-seed")));'], { cwd: dir, encoding: "utf8" });
+  const generated = generate(true);
+  if (generated !== generate(true) || generated !== generate(false) || !JSON.parse(generated).dbPassword.startsWith("NON_OPERATIONAL_TEST_ONLY_")) {
+    throw new Error("Generated test fixture differs between processes or module formats");
+  }
+  console.log("Generated test fixture stable across processes and module formats");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
