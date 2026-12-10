@@ -19,6 +19,7 @@ export interface RouteRule {
 
 /**
  * Site configuration for the honeypot.
+ * Values used in response templates are public decoy data, not real credentials.
  *
  * All fields are optional except `domain`, which can also be
  * auto-detected from request headers (`Host`, `X-Forwarded-Host`).
@@ -62,7 +63,7 @@ export interface SiteConfig {
 	dbUser?: string;
 
 	/**
-	 * MySQL password. Appears in `.my.cnf`, `backup.sh`, `wp-config.php`, etc.
+	 * Fictional MySQL password. Never use a real credential. Appears in `.my.cnf`, `backup.sh`, `wp-config.php`, etc.
 	 * @default "change_me"
 	 */
 	dbPassword?: string;

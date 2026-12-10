@@ -133,6 +133,8 @@ server.listen(8080);
 
 ## Configuration
 
+**Security:** All configuration values used in response templates are public decoy data. Never pass production passwords, API keys, private keys, or other real credentials. Use a dedicated configuration rather than copying application environment variables. Configure an explicit domain when deploying behind an untrusted proxy.
+
 `SiteConfig` controls the **fake values** injected into honeypot templates. It has no effect on your actual server, database, or infrastructure — it only determines what appears in the deceptive responses served to scanners.
 
 ```ts
@@ -167,7 +169,7 @@ All fields are optional except `domain` (auto-detected from `Host` / `X-Forwarde
 | `siteName` | `domain` | WordPress site name |
 | `dbName` | `"wordpress"` | Database name |
 | `dbUser` | `"wp_user"` | Database username |
-| `dbPassword` | `"change_me"` | Database password |
+| `dbPassword` | `"change_me"` | Fictional database password (publicly exposed) |
 | `adminEmail` | `admin@${domain}` | Admin email address |
 | `phpVersion` | `"7.4.33"` | PHP version header |
 | `serverSoftware` | `"Apache/2.4.51 (Debian)"` | Server software header |
