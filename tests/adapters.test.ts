@@ -64,7 +64,7 @@ describe("expressMiddleware", () => {
     expect(res._body).toContain("detected.com");
   });
 
-  it("auto-detects domain from X-Forwarded-Host", () => {
+  it("ignores X-Forwarded-Host by default (untrusted)", () => {
     const mw = expressMiddleware({ dbName: "wp_fwd" });
     const req = mockExpressReq("/.env", { host: "internal:80", "x-forwarded-host": "public.example.com" });
     const res = mockExpressRes();
@@ -72,7 +72,70 @@ describe("expressMiddleware", () => {
 
     mw(req, res, next);
 
+    expect(res._body).not.toContain("public.example.com");
+    expect(res._body).toContain("internal");
+  });
+
+  it("honors X-Forwarded-Host with explicit trustProxy opt-in", () => {
+    const mw = expressMiddleware({ dbName: "wp_fwd" }, { trustProxy: true });
+    const req = mockExpressReq("/.env", { host: "internal:80", "x-forwarded-host": "public.example.com" });
+    const res = mockExpressRes();
+    const next = vi.fn();
+
+    mw(req, res, next);
+
     expect(res._body).toContain("public.example.com");
+  });
+
+  it("honors X-Forwarded-Host via config.trustProxy", () => {
+    const mw = expressMiddleware({ dbName: "wp_fwd", trustProxy: true });
+    const req = mockExpressReq("/.env", { host: "internal:80", "x-forwarded-host": "public.example.com" });
+    const res = mockExpressRes();
+    const next = vi.fn();
+
+    mw(req, res, next);
+
+    expect(res._body).toContain("public.example.com");
+  });
+
+  it("ignores X-Forwarded-Host via config.trustProxy: false", () => {
+    const mw = expressMiddleware({ dbName: "wp_fwd", trustProxy: false });
+    const req = mockExpressReq("/.env", { host: "internal:80", "x-forwarded-host": "public.example.com" });
+    const res = mockExpressRes();
+    const next = vi.fn();
+
+    mw(req, res, next);
+
+    expect(res._body).toContain("internal");
+    expect(res._body).not.toContain("public.example.com");
+  });
+
+  it("options trustProxy overrides config.trustProxy", () => {
+    const fwd = { host: "internal:80", "x-forwarded-host": "public.example.com" };
+    const off = mockExpressRes();
+    expressMiddleware({ dbName: "wp_fwd", trustProxy: true }, { trustProxy: false })(
+      mockExpressReq("/.env", fwd), off, vi.fn(),
+    );
+    expect(off._body).toContain("internal");
+    expect(off._body).not.toContain("public.example.com");
+
+    const on = mockExpressRes();
+    expressMiddleware({ dbName: "wp_fwd", trustProxy: false }, { trustProxy: true })(
+      mockExpressReq("/.env", fwd), on, vi.fn(),
+    );
+    expect(on._body).toContain("public.example.com");
+  });
+
+  it("explicit domain still overrides forwarded host when trusted", () => {
+    const mw = expressMiddleware({ ...config, domain: "override.com" }, { trustProxy: true });
+    const req = mockExpressReq("/.env", { host: "internal:80", "x-forwarded-host": "public.example.com" });
+    const res = mockExpressRes();
+    const next = vi.fn();
+
+    mw(req, res, next);
+
+    expect(res._body).toContain("override.com");
+    expect(res._body).not.toContain("public.example.com");
   });
 
   it.each([undefined, ""])("keeps fallback domain for empty config: %s", (domain) => {

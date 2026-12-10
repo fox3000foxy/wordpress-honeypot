@@ -66,9 +66,18 @@ export {
 	 * Auto-detect domain from HTTP request headers.
 	 *
 	 * @param req - Request object with `headers` property
+	 * @param options - Set `trustProxy: true` to honor `X-Forwarded-Host`
 	 * @returns Detected domain, or `undefined` if not found
 	 */
 	detectDomain,
+	/**
+	 * Check whether a request path is short enough to process safely.
+	 */
+	isEndpointLengthSafe,
+	/**
+	 * Maximum request-path length (in characters) processed by the honeypot.
+	 */
+	MAX_ENDPOINT_LENGTH,
 	/**
 	 * List of all supported honeypot endpoints.
 	 * Use for coverage verification or monitoring.
@@ -93,8 +102,14 @@ export { MockupPaths } from "./files.generated.js";
 export type { MockupPath } from "./files.generated.js";
 
 // Emitter
-export { HoneypotEmitter } from "./emitter.js";
+export { HoneypotEmitter, sanitizeHit, emitHit } from "./emitter.js";
 export type { HoneypotEvents, HoneypotHit } from "./emitter.js";
+export {
+	MAX_HIT_ENDPOINT_LENGTH,
+	MAX_HIT_HEADER_LENGTH,
+	MAX_HIT_IP_LENGTH,
+	MAX_HIT_METHOD_LENGTH,
+} from "./emitter.js";
 
 // Explicitly non-operational fixtures for integration tests.
 export { createTestFixture } from "./fixtures.js";

@@ -42,3 +42,13 @@ it("adds baseline response security headers", () => {
   expect(result.headers["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
   expect(result.headers["X-Frame-Options"]).toBe("SAMEORIGIN");
 });
+
+it("returns 412 for matching conditional requests using non-retrieval methods", () => {
+  const tag = applyConditionalRequest(response, {}).headers.ETag;
+  for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
+    const result = applyConditionalRequest(response, { "if-none-match": tag }, method);
+    expect(result.status).toBe(412);
+    expect(result.body).toBe("");
+  }
+  expect(applyConditionalRequest(response, { "if-none-match": tag }, "HEAD").status).toBe(304);
+});

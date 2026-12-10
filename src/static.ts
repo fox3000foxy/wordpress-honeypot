@@ -4,6 +4,12 @@ import type { SiteConfig } from "./types.js";
 const rawCache = new Map<string, string>();
 const filledCache = new Map<string, string>();
 
+/**
+ * Maximum embedded-file path length accepted by {@link loadWww}.
+ * Longer paths are rejected before any cache lookup or key generation.
+ */
+export const MAX_WWW_PATH_LENGTH = 2048;
+
 function loadRaw(rel: string): string | null {
 	if (rawCache.has(rel)) return rawCache.get(rel)!;
 	const content = Object.hasOwn(FILES, rel) ? FILES[rel] : undefined;
@@ -73,6 +79,7 @@ function normalize(rel: string): string {
  */
 export function loadWww(rel: string, config: SiteConfig): string | null {
 	const normalized = normalize(rel);
+	if (normalized.length > MAX_WWW_PATH_LENGTH) return null;
 	const key = cacheKey(normalized, config);
 
 	const cached = filledCache.get(key);

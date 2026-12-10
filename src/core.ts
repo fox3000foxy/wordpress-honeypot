@@ -194,14 +194,12 @@ const ROUTES: RouteRule[] = [
 		),
 	},
 
-	// ── .env (programmatic fallback) ──
-	{
-		match: (e) => e === "/.env",
-		gen: fixed(
-			(c) =>
-				`DB_HOST=localhost\nDB_NAME=${c.dbName ?? "wordpress"}\nDB_USER=${c.dbUser ?? "wp_user"}\nDB_PASSWORD=${c.dbPassword ?? "change_me"}\nWP_HOME=https://${c.domain}\nWP_SITEURL=https://${c.domain}`,
-		),
-	},
+	// ── .env ──
+	// NOTE: "/.env" is served from FILE_MAP ("/.env" → ".env.production")
+	// which is checked before ROUTES in both classify() and
+	// getHoneypotResponse(), so no programmatic ROUTES fallback is needed
+	// here. Adding one would be unreachable dead code — keep "/.env"
+	// handling in FILE_MAP only.
 
 	// ── Git ──
 	{
@@ -598,6 +596,7 @@ export function generateMockup(
 	config: SiteConfig,
 	endpoint: string,
 ): string | null {
+	if (!isEndpointLengthSafe(endpoint)) return null;
 	const gen = classify(endpoint);
 	if (!gen) return null;
 	return gen(config);
@@ -646,6 +645,7 @@ export function getHoneypotResponse(
 	config: SiteConfig,
 	endpoint: string,
 ): HoneypotResponse | null {
+	if (!isEndpointLengthSafe(endpoint)) return null;
 	// Check specific routes first (these can have status codes)
 	const specific = Object.hasOwn(SPECIFIC_ROUTES, endpoint)
 		? SPECIFIC_ROUTES[endpoint]
@@ -766,14 +766,28 @@ export function getPhpHeaders(config: SiteConfig): Record<string, string> {
 /**
  * Auto-detect the site domain from HTTP request headers.
  *
+ * By default only the `Host` header is honored. The `X-Forwarded-Host`
+ * header is attacker-controlled and is ignored unless `trustProxy` is
+ * explicitly enabled — only do so when a trusted reverse proxy strips
+ * incoming forwarded headers and sets its own. An explicitly configured
+ * `SiteConfig.domain` always takes precedence over auto-detection in the
+ * framework adapters.
+ *
  * @param req - Request object with `headers` property
+ * @param options - Set `trustProxy: true` to honor `X-Forwarded-Host`
  * @returns Detected domain (e.g. `"example.com"`), or `undefined` if not found
  */
-export function detectDomain(req: {
-	headers?: Record<string, string | string[] | undefined>;
-}): string | undefined {
+export function detectDomain(
+	req: {
+		headers?: Record<string, string | string[] | undefined>;
+	},
+	options?: { trustProxy?: boolean },
+): string | undefined {
 	if (!req.headers) return undefined;
-	const host = req.headers["x-forwarded-host"] || req.headers.host;
+	const trustProxy = options?.trustProxy === true;
+	const host = trustProxy
+		? (req.headers["x-forwarded-host"] ?? req.headers.host)
+		: req.headers.host;
 	if (!host) return undefined;
 	const h = Array.isArray(host) ? host[0] : host;
 	if (typeof h !== "string") return undefined;
@@ -793,6 +807,21 @@ const HONEYPOT_PATHS = new Set<string>([
 		(r) => r.match as string,
 	),
 ]);
+
+/**
+ * Maximum request-path length (in characters) processed by the honeypot.
+ * Longer paths are rejected before route matching, static-file lookup, or
+ * cache-key generation. All adapters and core entry points enforce the same
+ * bound; request bodies are never parsed.
+ */
+export const MAX_ENDPOINT_LENGTH = 2048;
+
+/**
+ * Returns `true` when the endpoint is short enough to process safely.
+ */
+export function isEndpointLengthSafe(endpoint: string): boolean {
+	return endpoint.length <= MAX_ENDPOINT_LENGTH;
+}
 const HONEYPOT_PATTERNS = ROUTES.filter((r) => r.match instanceof RegExp).map(
 	(r) => [r.match as RegExp, r.gen] as const,
 );
@@ -811,6 +840,7 @@ export function classifySpecific(
 	_config: SiteConfig,
 	endpoint: string,
 ): Gen | null {
+	if (!isEndpointLengthSafe(endpoint)) return null;
 	if (HONEYPOT_PATHS.has(endpoint)) return classify(endpoint);
 	for (const [pat, genFactory] of HONEYPOT_PATTERNS) {
 		if (pat.test(endpoint)) return genFactory(endpoint);

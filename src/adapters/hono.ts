@@ -1,6 +1,11 @@
 import { applyConditionalRequest } from "../http.js";
 import { clientIp } from "./headers.js";
-import { detectDomain, getHoneypotResponse } from "../core.js";
+import {
+	detectDomain,
+	getHoneypotResponse,
+	isEndpointLengthSafe,
+} from "../core.js";
+import { emitHit } from "../emitter.js";
 import type { HoneypotEmitter } from "../emitter.js";
 import type { SiteConfig } from "../types.js";
 
@@ -14,6 +19,21 @@ function resolveConfig(
 	};
 }
 
+/**
+ * Options accepted alongside the site configuration by the Hono adapter.
+ */
+export interface HonoHoneypotOptions {
+	/** Optional emitter for logging honeypot hits (values are sanitized before emission). */
+	emitter?: HoneypotEmitter;
+	/** Paths that the honeypot must never intercept. */
+	exclude?: string[];
+	/**
+	 * Trust the `X-Forwarded-Host` header for domain auto-detection.
+	 * Default `false`. Enable only behind a trusted reverse proxy that
+	 * strips incoming forwarded headers and sets its own.
+	 */
+	trustProxy?: boolean;
+}
 
 /**
  * Hono middleware that serves realistic WordPress honeypot responses.
@@ -23,8 +43,13 @@ function resolveConfig(
  *
  * Use `exclude` to prevent specific paths from being intercepted by the honeypot.
  *
+ * Auto-detects domain from the `Host` header if `config.domain` is omitted.
+ * Set `trustProxy: true` (config or options) to also honor `X-Forwarded-Host`,
+ * only behind a trusted reverse proxy. Client IP headers are untrusted
+ * metadata and must not drive security decisions.
+ *
  * @param config - Partial site configuration (domain auto-detected if missing)
- * @param options - Optional emitter for logging honeypot hits, and paths to exclude
+ * @param options - Emitter, paths to exclude, and proxy trust (`trustProxy`)
  * @returns Hono middleware function
  *
  * @example
@@ -44,9 +69,10 @@ function resolveConfig(
  */
 export function honoMiddleware(
 	config?: Partial<SiteConfig>,
-	options?: { emitter?: HoneypotEmitter; exclude?: string[] },
+	options?: HonoHoneypotOptions,
 ) {
 	const excluded = new Set(options?.exclude ?? []);
+	const trustProxy = options?.trustProxy ?? config?.trustProxy ?? false;
 	return async (c: any, next: any) => {
 		const endpoint = c.req.path;
 
@@ -54,28 +80,36 @@ export function honoMiddleware(
 			return next();
 		}
 
+		if (typeof endpoint !== "string" || !isEndpointLengthSafe(endpoint)) {
+			return next();
+		}
+
 		const rawHeaders: Record<string, string> = {};
 		c.req.raw.headers.forEach((v: string, k: string) => {
-			rawHeaders[k] = v;
+			rawHeaders[k.toLowerCase()] = v;
 		});
-		const detected = detectDomain({ headers: rawHeaders });
+		const detected = config?.domain
+			? undefined
+			: detectDomain({ headers: rawHeaders }, { trustProxy });
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
-		const response = original && applyConditionalRequest(original, rawHeaders);
+		const response = original && applyConditionalRequest(original, rawHeaders, c.req.method);
 		if (!response) {
 			return next();
 		}
 
-		options?.emitter?.emit("hit", {
-			endpoint,
-			ip: clientIp(rawHeaders),
-			userAgent: rawHeaders["user-agent"],
-			referer: rawHeaders.referer,
-			url: c.req.url,
-			timestamp: new Date().toISOString(),
-			method: c.req.method,
-		});
+		if (options?.emitter) {
+			emitHit(options.emitter, {
+				endpoint,
+				ip: clientIp(rawHeaders),
+				userAgent: rawHeaders["user-agent"],
+				referer: rawHeaders.referer,
+				url: c.req.url,
+				timestamp: new Date().toISOString(),
+				method: c.req.method,
+			});
+		}
 
 		const headers = response.headers;
 		for (const [key, value] of Object.entries(headers)) {
