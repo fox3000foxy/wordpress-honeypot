@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0
 
 ### Breaking changes
 
@@ -26,7 +26,7 @@
 
 ### Validation limits
 
-- Real staging deployment has not been performed. GitGuardian reports an unresolved alert; its individual findings have not been independently confirmed.
+- Real staging deployment has not been performed. GitGuardian reported a test-file false positive, confirmed by the maintainer.
 
 ## 1.2.0
 

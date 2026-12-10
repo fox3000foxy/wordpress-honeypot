@@ -45,10 +45,10 @@
 ### Release checklist
 
 - [ ] Compare against the actual npm publication commit and package archive.
-- [ ] Update changelog and version files.
+- [x] Update changelog and version files.
 - [ ] Pass the full CI battery before creating a release tag.
 - [ ] Verify automated npm publication and the latest dist-tag.
 
 No release date is committed. Generated fixtures must be non-operational public test data; real credentials and detection-evasion optimizations are outside the scope.
 
-Release remains pending final CI, package comparison and review of the unresolved GitGuardian alert. Staging deployment has not been performed.
+Release candidate CI passed. The maintainer confirmed the GitGuardian test-file false positive. Staging deployment has not been performed.
