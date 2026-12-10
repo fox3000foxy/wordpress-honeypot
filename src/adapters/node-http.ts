@@ -1,3 +1,4 @@
+import { clientIp } from "./headers.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { detectDomain, getHoneypotResponse } from "../core.js";
 import type { HoneypotEmitter } from "../emitter.js";
@@ -13,13 +14,6 @@ function resolveConfig(
 	};
 }
 
-function clientIp(h: Record<string, any>): string | undefined {
-	return (
-		h["cf-connecting-ip"] ||
-		h["x-forwarded-for"]?.split(",")[0]?.trim() ||
-		h["x-real-ip"]
-	);
-}
 
 /**
  * Node.js `http.createServer` handler for the honeypot.

@@ -1,3 +1,4 @@
+import { clientIp } from "./headers.js";
 import { detectDomain, getHoneypotResponse } from "../core.js";
 import type { HoneypotEmitter } from "../emitter.js";
 import type { SiteConfig } from "../types.js";
@@ -12,13 +13,6 @@ function resolveConfig(
 	};
 }
 
-function clientIp(h: Record<string, any>): string | undefined {
-	return (
-		h["cf-connecting-ip"] ||
-		h["x-forwarded-for"]?.split(",")[0]?.trim() ||
-		h["x-real-ip"]
-	);
-}
 
 /**
  * Hono middleware that serves realistic WordPress honeypot responses.

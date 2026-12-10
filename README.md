@@ -62,7 +62,7 @@ app.use(expressMiddleware({
 // With emitter for logging
 import { HoneypotEmitter } from "wordpress-honeypot";
 const emitter = new HoneypotEmitter();
-emitter.on("hit", (hit) => console.log(`[HONEYPOT] ${hit.path} from ${hit.ip}`));
+emitter.on("hit", (hit) => console.log(`[HONEYPOT] ${hit.endpoint} from ${hit.ip}`));
 
 app.use(expressMiddleware({ domain: "example.com" }, { emitter }));
 
