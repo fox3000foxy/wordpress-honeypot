@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { buildSync } from "esbuild";
-import { cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const entryPoints = [
@@ -39,11 +39,16 @@ for (const entry of entryPoints) {
 	});
 }
 
-// Copy files.generated.js to CJS output (so require() can find it)
-cpSync(
-	join(import.meta.dirname, "..", "dist", "esm", "files.generated.js"),
-	join(import.meta.dirname, "..", "dist", "cjs", "files.generated.js"),
-);
+// Compile shared assets once for all CommonJS entry points.
+buildSync({
+ entryPoints: ["src/files.generated.ts"],
+ format: "cjs",
+ platform: "node",
+ target: "node18",
+ outfile: "dist/cjs/files.generated.js",
+});
+// Adapter bundles resolve external assets relative to their own directory.
+writeFileSync("dist/cjs/adapters/files.generated.js", 'module.exports = require("../files.generated.js");\n');
 
 writeFileSync("dist/cjs/package.json", '{"type":"commonjs"}\n');
 console.log("✅ CJS build complete");
