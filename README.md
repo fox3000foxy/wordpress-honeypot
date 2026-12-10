@@ -135,6 +135,32 @@ server.listen(8080);
 
 **Security:** All configuration values used in response templates are public decoy data. Never pass production passwords, API keys, private keys, or other real credentials. Use a dedicated configuration rather than copying application environment variables. Configure an explicit domain when deploying behind an untrusted proxy. Forwarded IP headers are untrusted unless your reverse proxy strips incoming values and sets its own. Do not use honeypot hit IPs for authentication or automatic blocking without independent verification. Hit URLs and headers may contain sensitive or attacker-controlled data; redact them before persistent logging and apply a retention policy.
 
+**Proxy trust:** domain auto-detection honors only the `Host` header by default.
+Set `trustProxy: true` to also honor `X-Forwarded-Host`, and only when a trusted
+reverse proxy strips incoming forwarded headers and sets its own:
+
+```ts
+app.use(expressMiddleware({ domain: "example.com" })); // explicit domain always wins
+app.use(expressMiddleware({}, { trustProxy: true }));  // opt-in forwarded-host detection
+```
+
+**Hit sanitization:** `hit` events are sanitized before emission — query strings
+(which may contain sensitive values) are stripped from `url`/`endpoint`, control
+characters (CR/LF log injection) are removed, and every attacker-controlled
+field is truncated to a conservative bound. Redact values again before
+persistent logging.
+
+**Request limits:** request paths longer than 2048 characters are passed through
+to the application unprocessed (never routed, cached, or emitted). The
+middleware never parses request bodies.
+
+**Embedded assets:** the npm bundle embeds only an explicit allowlist of
+demonstrably served decoy files (see `scripts/build-files.ts`). `www/CLAUDE.md`
+(decoy prompt-injection bait), package manifests, `_next/`/`_assets/` build
+leftovers, source maps, archives, and static API copies are excluded from the
+bundle but remain in `www/` for raw static hosting. No decoy page loads
+third-party tracking.
+
 `SiteConfig` controls the **fake values** injected into honeypot templates. It has no effect on your actual server, database, or infrastructure — it only determines what appears in the deceptive responses served to scanners.
 
 ```ts
@@ -157,7 +183,10 @@ app.use(expressMiddleware({
 }));
 ```
 
-All fields are optional except `domain` (auto-detected from `Host` / `X-Forwarded-Host` if omitted).
+All fields are optional except `domain` (auto-detected from the `Host` header if omitted).
+An explicitly configured `domain` always takes precedence over auto-detection.
+`X-Forwarded-Host` is ignored unless `trustProxy: true` is set — enable it only
+behind a trusted reverse proxy that strips incoming forwarded headers and sets its own.
 
 > **Note**: `SiteConfig` does not interact with your actual server or infrastructure. It only determines the values used in template replacements — the fake content served to scanners. Your real database, SSH keys, and config files are never touched.
 
@@ -165,7 +194,8 @@ All fields are optional except `domain` (auto-detected from `Host` / `X-Forwarde
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `domain` | *(required)* | Domain name, auto-detected from request headers |
+| `domain` | *(required)* | Domain name, auto-detected from the `Host` request header |
+| `trustProxy` | `false` | Honor `X-Forwarded-Host` for domain auto-detection (only behind a trusted reverse proxy) |
 | `siteName` | `domain` | WordPress site name |
 | `dbName` | `"wordpress"` | Database name |
 | `dbUser` | `"wp_user"` | Database username |
@@ -531,6 +561,40 @@ curl -s https://yourdomain.com/robots.txt
 - **No dynamic responses**: endpoints like `/api/users/` serve static JSON files, not generated content.
 - **GitHub Pages serves 404.html** for missing paths — configure a custom 404 page in `www/404.html` (the included one is a WordPress-style 404).
 - **Cloudflare free plan** has a 100k requests/day limit — sufficient for most honeypot use cases.
+
+## Migrating from 1.2.0
+
+The hardening release keeps response bodies unchanged but tightens trust
+boundaries. Update callers as follows:
+
+- **Forwarded host is opt-in.** `detectDomain()` and every framework adapter
+  now honor only the `Host` header by default. `X-Forwarded-Host` is ignored
+  unless you set `trustProxy: true` (in `SiteConfig` or the adapter options),
+  and only behind a trusted reverse proxy that strips incoming forwarded
+  headers and sets its own. An explicitly configured `domain` still wins over
+  auto-detection. If you relied on forwarded-host detection, pass
+  `trustProxy: true` explicitly.
+- **Hit events are sanitized.** `hit.url` and `hit.endpoint` no longer carry
+  query strings or fragments (they may contain sensitive values), control
+  characters (C0, DEL, C1, U+2028/U+2029) are stripped from every
+  attacker-controlled field, and each field is truncated to a conservative
+  bound (`MAX_HIT_ENDPOINT_LENGTH`, `MAX_HIT_HEADER_LENGTH`,
+  `MAX_HIT_IP_LENGTH`, `MAX_HIT_METHOD_LENGTH`). Consequently the
+  `HoneypotEmitter` hit-count keys are the *sanitized* endpoints (e.g.
+  `"/wp-login.php?password=s3cret"` counts toward `"/wp-login.php"`).
+  Redact values again before persistent logging and apply a retention policy.
+- **Request paths are capped at 2048 characters.** `MAX_ENDPOINT_LENGTH`
+  (and `MAX_WWW_PATH_LENGTH` for embedded files) rejects longer paths before
+  route matching, static-file lookup, cache-key generation, or hit emission —
+  overlong requests pass through to the application unhandled. Request bodies
+  are never parsed.
+- **Smaller embedded bundle.** The npm package now embeds only the explicit
+  `SERVED_FILES` allowlist (`scripts/build-files.ts`); `MockupPaths` and
+  `loadWww()` cover that set only. Files outside the allowlist
+  (`CLAUDE.md`, manifests, `_next/`/`_assets/`, source maps, archives, static
+  API copies, spare plugin/theme/admin copies) stay on disk for raw-`www/`
+  static hosting but return `null` from `loadWww()`. Removing an entry that a
+  route still loads changes that route's response to 404.
 
 ## Development
 

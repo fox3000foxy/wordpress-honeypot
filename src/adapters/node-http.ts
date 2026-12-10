@@ -1,7 +1,12 @@
 import { applyConditionalRequest } from "../http.js";
 import { clientIp } from "./headers.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { detectDomain, getHoneypotResponse } from "../core.js";
+import {
+	detectDomain,
+	getHoneypotResponse,
+	isEndpointLengthSafe,
+} from "../core.js";
+import { emitHit } from "../emitter.js";
 import type { HoneypotEmitter } from "../emitter.js";
 import type { SiteConfig } from "../types.js";
 
@@ -15,6 +20,21 @@ function resolveConfig(
 	};
 }
 
+/**
+ * Options accepted alongside the site configuration by the Node http adapter.
+ */
+export interface NodeHttpHoneypotOptions {
+	/** Optional emitter for logging honeypot hits (values are sanitized before emission). */
+	emitter?: HoneypotEmitter;
+	/** Paths that the honeypot must never intercept. */
+	exclude?: string[];
+	/**
+	 * Trust the `X-Forwarded-Host` header for domain auto-detection.
+	 * Default `false`. Enable only behind a trusted reverse proxy that
+	 * strips incoming forwarded headers and sets its own.
+	 */
+	trustProxy?: boolean;
+}
 
 /**
  * Node.js `http.createServer` handler for the honeypot.
@@ -24,8 +44,13 @@ function resolveConfig(
  *
  * Use `exclude` to prevent specific paths from being intercepted by the honeypot.
  *
+ * Auto-detects domain from the `Host` header if `config.domain` is omitted.
+ * Set `trustProxy: true` (config or options) to also honor `X-Forwarded-Host`,
+ * only behind a trusted reverse proxy. Client IP headers are untrusted
+ * metadata and must not drive security decisions.
+ *
  * @param config - Partial site configuration (domain auto-detected if missing)
- * @param options - Optional emitter for logging honeypot hits, and paths to exclude
+ * @param options - Emitter, paths to exclude, and proxy trust (`trustProxy`)
  * @returns Handler function that returns whether the request was handled
  *
  * @example
@@ -51,32 +76,42 @@ function resolveConfig(
  */
 export function nodeHttpHandler(
 	config?: Partial<SiteConfig>,
-	options?: { emitter?: HoneypotEmitter; exclude?: string[] },
+	options?: NodeHttpHoneypotOptions,
 ) {
 	const excluded = new Set(options?.exclude ?? []);
+	const trustProxy = options?.trustProxy ?? config?.trustProxy ?? false;
 	return (req: IncomingMessage, res: ServerResponse): boolean => {
 		const endpoint = req.url?.split("?")[0] || "/";
 
 		if (excluded.has(endpoint)) return false;
 
-		const detected = detectDomain({
-			headers: req.headers as Record<string, string>,
-		});
+		if (!isEndpointLengthSafe(endpoint)) return false;
+
+		const detected = config?.domain
+			? undefined
+			: detectDomain(
+					{
+						headers: req.headers as Record<string, string>,
+					},
+					{ trustProxy },
+				);
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
 		const response = original && applyConditionalRequest(original, req.headers as Record<string, string | string[] | undefined>);
 		if (!response) return false;
 
-		options?.emitter?.emit("hit", {
-			endpoint,
-			ip: clientIp(req.headers as Record<string, any>),
-			userAgent: req.headers["user-agent"],
-			referer: req.headers.referer,
-			url: req.url || endpoint,
-			timestamp: new Date().toISOString(),
-			method: req.method || "GET",
-		});
+		if (options?.emitter) {
+			emitHit(options.emitter, {
+				endpoint,
+				ip: clientIp(req.headers as Record<string, any>),
+				userAgent: req.headers["user-agent"],
+				referer: req.headers.referer,
+				url: req.url || endpoint,
+				timestamp: new Date().toISOString(),
+				method: req.method || "GET",
+			});
+		}
 
 		const headers = response.headers;
 		for (const [key, value] of Object.entries(headers)) {

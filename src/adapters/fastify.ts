@@ -1,6 +1,11 @@
 import { applyConditionalRequest } from "../http.js";
 import { clientIp } from "./headers.js";
-import { detectDomain, getHoneypotResponse } from "../core.js";
+import {
+	detectDomain,
+	getHoneypotResponse,
+	isEndpointLengthSafe,
+} from "../core.js";
+import { emitHit } from "../emitter.js";
 import type { HoneypotEmitter } from "../emitter.js";
 import type { SiteConfig } from "../types.js";
 
@@ -14,6 +19,15 @@ function resolveConfig(
 	};
 }
 
+/**
+ * Options accepted alongside the site configuration by the Fastify plugin.
+ */
+export interface FastifyHoneypotOptions extends Partial<SiteConfig> {
+	/** Optional emitter for logging honeypot hits (values are sanitized before emission). */
+	emitter?: HoneypotEmitter;
+	/** Paths that the honeypot must never intercept. */
+	exclude?: string[];
+}
 
 /**
  * Fastify plugin that serves realistic WordPress honeypot responses.
@@ -22,6 +36,15 @@ function resolveConfig(
  * All other requests are passed through to later routes/hooks.
  *
  * Use `exclude` to prevent specific paths from being intercepted by the honeypot.
+ *
+ * Auto-detects domain from the `Host` header if `domain` is omitted.
+ * Set `trustProxy: true` to also honor `X-Forwarded-Host`, only behind a
+ * trusted reverse proxy. Client IP headers are untrusted metadata and must
+ * not drive security decisions.
+ *
+ * Note: the plugin registers an `onRequest` hook inside its own encapsulation
+ * scope, so it only sees requests routed into that scope. Register it at the
+ * root (without `app.register(prefix)`) to cover all routes.
  *
  * @param fastify - Fastify instance
  * @param options - Partial site configuration (domain auto-detected if missing)
@@ -48,32 +71,42 @@ function resolveConfig(
  */
 export function fastifyPlugin(
 	fastify: any,
-	options: Partial<SiteConfig> & { emitter?: HoneypotEmitter; exclude?: string[] } = {},
+	options: FastifyHoneypotOptions = {},
 ) {
 	const { emitter, exclude, ...config } = options;
 	const excluded = new Set(exclude ?? []);
+	const trustProxy = config.trustProxy ?? false;
 
 	fastify.addHook("onRequest", async (req: any, reply: any) => {
+		// Never coerce a non-string URL to "/": a forged req.url must not
+		// be routed, emitted, or answered as the site root.
+		if (typeof req.url !== "string") return;
 		const endpoint = req.url.split("?")[0];
 
 		if (excluded.has(endpoint)) return;
 
-		const detected = detectDomain(req);
+		if (!isEndpointLengthSafe(endpoint)) return;
+
+		const detected = config.domain
+			? undefined
+			: detectDomain(req, { trustProxy });
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
 		const response = original && applyConditionalRequest(original, req.headers ?? {});
 		if (!response) return;
 
-		emitter?.emit("hit", {
-			endpoint,
-			ip: clientIp(req.headers ?? {}),
-			userAgent: req.headers?.["user-agent"],
-			referer: req.headers?.referer,
-			url: req.url,
-			timestamp: new Date().toISOString(),
-			method: req.method || "GET",
-		});
+		if (emitter) {
+			emitHit(emitter, {
+				endpoint,
+				ip: clientIp(req.headers ?? {}),
+				userAgent: req.headers?.["user-agent"],
+				referer: req.headers?.referer,
+				url: req.url,
+				timestamp: new Date().toISOString(),
+				method: req.method || "GET",
+			});
+		}
 
 		const headers = response.headers;
 		for (const [key, value] of Object.entries(headers)) {

@@ -74,12 +74,17 @@ describe("detectDomain", () => {
     expect(detectDomain({ headers: { host: "mysite.com:8080" } })).toBe("mysite.com");
   });
 
-  it("detects from X-Forwarded-Host", () => {
-    expect(detectDomain({ headers: { "x-forwarded-host": "proxy.example.com" } })).toBe("proxy.example.com");
+  it("ignores X-Forwarded-Host by default (untrusted)", () => {
+    expect(detectDomain({ headers: { "x-forwarded-host": "proxy.example.com" } })).toBeUndefined();
+    expect(detectDomain({ headers: { host: "internal:80", "x-forwarded-host": "public.com" } })).toBe("internal");
   });
 
-  it("prefers X-Forwarded-Host over Host", () => {
-    expect(detectDomain({ headers: { host: "internal:80", "x-forwarded-host": "public.com" } })).toBe("public.com");
+  it("honors X-Forwarded-Host only with explicit trustProxy opt-in", () => {
+    expect(detectDomain({ headers: { "x-forwarded-host": "proxy.example.com" } }, { trustProxy: true })).toBe("proxy.example.com");
+  });
+
+  it("prefers X-Forwarded-Host over Host only when trusted", () => {
+    expect(detectDomain({ headers: { host: "internal:80", "x-forwarded-host": "public.com" } }, { trustProxy: true })).toBe("public.com");
   });
 
   it("strips www prefix", () => {

@@ -22,7 +22,12 @@ export interface RouteRule {
  * Values used in response templates are public decoy data, not real credentials.
  *
  * All fields are optional except `domain`, which can also be
- * auto-detected from request headers (`Host`, `X-Forwarded-Host`).
+ * auto-detected from the `Host` request header.
+ *
+ * When deploying behind a reverse proxy, set `domain` explicitly and leave
+ * `trustProxy` disabled unless the proxy strips incoming forwarded headers
+ * and sets its own. Client IP headers are untrusted metadata; never use them
+ * for security decisions.
  *
  * @example
  * ```ts
@@ -115,6 +120,16 @@ export interface SiteConfig {
 	 * @default "theme"
 	 */
 	themeName?: string;
+
+	/**
+	 * Trust the `X-Forwarded-Host` header for domain auto-detection.
+	 *
+	 * Default `false`: only the `Host` header is honored. Enable only when a
+	 * trusted reverse proxy strips incoming forwarded headers and sets its
+	 * own. An explicitly configured `domain` always takes precedence.
+	 * @default false
+	 */
+	trustProxy?: boolean;
 }
 
 /**

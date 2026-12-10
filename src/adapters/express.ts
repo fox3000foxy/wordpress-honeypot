@@ -1,6 +1,11 @@
 import { applyConditionalRequest } from "../http.js";
 import { clientIp } from "./headers.js";
-import { detectDomain, getHoneypotResponse } from "../core.js";
+import {
+	detectDomain,
+	getHoneypotResponse,
+	isEndpointLengthSafe,
+} from "../core.js";
+import { emitHit } from "../emitter.js";
 import type { HoneypotEmitter } from "../emitter.js";
 import type { SiteConfig } from "../types.js";
 
@@ -14,6 +19,21 @@ function resolveConfig(
 	};
 }
 
+/**
+ * Options accepted alongside the site configuration by the Express adapter.
+ */
+export interface ExpressHoneypotOptions {
+	/** Optional emitter for logging honeypot hits (values are sanitized before emission). */
+	emitter?: HoneypotEmitter;
+	/** Paths that the honeypot must never intercept. */
+	exclude?: string[];
+	/**
+	 * Trust the `X-Forwarded-Host` header for domain auto-detection.
+	 * Default `false`. Enable only behind a trusted reverse proxy that
+	 * strips incoming forwarded headers and sets its own.
+	 */
+	trustProxy?: boolean;
+}
 
 /**
  * Express middleware that serves realistic WordPress honeypot responses.
@@ -24,10 +44,13 @@ function resolveConfig(
  *
  * Use `exclude` to prevent specific paths from being intercepted by the honeypot.
  *
- * Auto-detects domain from `Host` / `X-Forwarded-Host` headers if `config.domain` is omitted.
+ * Auto-detects domain from the `Host` header if `config.domain` is omitted.
+ * Set `trustProxy: true` (config or options) to also honor `X-Forwarded-Host`,
+ * only behind a trusted reverse proxy. Client IP headers are untrusted
+ * metadata and must not drive security decisions.
  *
  * @param config - Partial site configuration (domain auto-detected if missing)
- * @param options - Optional emitter for logging honeypot hits, and paths to exclude
+ * @param options - Optional emitter for logging honeypot hits, paths to exclude, and proxy trust
  * @returns Express middleware function
  *
  * @example
@@ -48,9 +71,10 @@ function resolveConfig(
  */
 export function expressMiddleware(
 	config?: Partial<SiteConfig>,
-	options?: { emitter?: HoneypotEmitter; exclude?: string[] },
+	options?: ExpressHoneypotOptions,
 ) {
 	const excluded = new Set(options?.exclude ?? []);
+	const trustProxy = options?.trustProxy ?? config?.trustProxy ?? false;
 	return (req: any, res: any, next: any) => {
 		const endpoint = req.path || req.url;
 
@@ -58,7 +82,13 @@ export function expressMiddleware(
 			return next();
 		}
 
-		const detected = detectDomain(req);
+		if (typeof endpoint !== "string" || !isEndpointLengthSafe(endpoint)) {
+			return next();
+		}
+
+		const detected = config?.domain
+			? undefined
+			: detectDomain(req, { trustProxy });
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
@@ -67,15 +97,17 @@ export function expressMiddleware(
 			return next();
 		}
 
-		options?.emitter?.emit("hit", {
-			endpoint,
-			ip: clientIp(req.headers ?? {}),
-			userAgent: req.headers?.["user-agent"],
-			referer: req.headers?.referer,
-			url: req.originalUrl || req.url,
-			timestamp: new Date().toISOString(),
-			method: req.method || "GET",
-		});
+		if (options?.emitter) {
+			emitHit(options.emitter, {
+				endpoint,
+				ip: clientIp(req.headers ?? {}),
+				userAgent: req.headers?.["user-agent"],
+				referer: req.headers?.referer,
+				url: req.originalUrl || req.url,
+				timestamp: new Date().toISOString(),
+				method: req.method || "GET",
+			});
+		}
 
 		const headers = response.headers;
 		for (const [key, value] of Object.entries(headers)) {

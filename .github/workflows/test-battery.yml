@@ -58,6 +58,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run test:build
       - run: node scripts/test-package.mjs
 
   workers:

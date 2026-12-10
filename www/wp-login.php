@@ -30,7 +30,5 @@
 	<p id="nav"><a href="https://wordpress.org/support/forum/installation/" title="Visit the support forums">Support</a> | <a href="https://wordpress.org/">WordPress.org</a></p>
 	<p id="backtoblog"><a href="https://fox3000foxy.com/">&#8592; Back to Fox3000foxy</a></p>
 </div>
-<script async src="//gc.zgo.at/count.js" data-goatcounter="https://fox3000foxy.goatcounter.com/count"></script>
-<script src="/_assets/analytics.js"></script>
 </body>
 </html>
