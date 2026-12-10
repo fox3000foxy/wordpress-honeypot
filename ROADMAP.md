@@ -10,7 +10,7 @@
 
 ### Deployment validation
 
-- [ ] Install the published npm package in a clean environment.
+- [x] Install the published npm package in a clean environment.
 - [ ] Validate application route isolation in a controlled staging deployment.
 - [ ] Verify documented configuration and upgrade instructions.
 
@@ -32,7 +32,7 @@
 
 ### Performance
 
-- [ ] Compare published v1.1.2 and v1.2.0 under identical benchmark conditions.
+- [x] Compare published v1.1.2 and v1.2.0 under identical benchmark conditions.
 - [ ] Measure cold starts, warm requests, memory and CPU usage.
 - [ ] Document reproducible results and investigate regressions.
 
