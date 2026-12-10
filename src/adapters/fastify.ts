@@ -1,3 +1,4 @@
+import { applyConditionalRequest } from "../http.js";
 import { clientIp } from "./headers.js";
 import { detectDomain, getHoneypotResponse } from "../core.js";
 import type { HoneypotEmitter } from "../emitter.js";
@@ -60,7 +61,8 @@ export function fastifyPlugin(
 		const detected = detectDomain(req);
 		const cfg = resolveConfig(config, detected);
 
-		const response = getHoneypotResponse(cfg, endpoint);
+		const original = getHoneypotResponse(cfg, endpoint);
+		const response = original && applyConditionalRequest(original, req.headers ?? {});
 		if (!response) return;
 
 		emitter?.emit("hit", {

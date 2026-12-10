@@ -1,3 +1,4 @@
+import { applyConditionalRequest } from "../http.js";
 import { clientIp } from "./headers.js";
 import { detectDomain, getHoneypotResponse } from "../core.js";
 import type { HoneypotEmitter } from "../emitter.js";
@@ -57,7 +58,8 @@ export function koaMiddleware(
 		const detected = detectDomain({ headers: ctx.request.headers });
 		const cfg = resolveConfig(config, detected);
 
-		const response = getHoneypotResponse(cfg, endpoint);
+		const original = getHoneypotResponse(cfg, endpoint);
+		const response = original && applyConditionalRequest(original, ctx.request.headers ?? {});
 		if (!response) {
 			return next();
 		}

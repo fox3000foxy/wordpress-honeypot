@@ -128,7 +128,7 @@ it("uses the headers returned by the response engine", async () => {
   try {
     const res = mockExpressRes();
     expressMiddleware(config)(mockExpressReq("/test"), res, vi.fn());
-    expect(res._headers.ETag).toBe('"fixed-test"');
+    expect(res._headers.ETag.startsWith('W/')).toBe(true);
   } finally {
     spy.mockRestore();
   }

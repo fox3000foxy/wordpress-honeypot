@@ -1,3 +1,4 @@
+import { applyConditionalRequest } from "../http.js";
 import { clientIp } from "./headers.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { detectDomain, getHoneypotResponse } from "../core.js";
@@ -63,7 +64,8 @@ export function nodeHttpHandler(
 		});
 		const cfg = resolveConfig(config, detected);
 
-		const response = getHoneypotResponse(cfg, endpoint);
+		const original = getHoneypotResponse(cfg, endpoint);
+		const response = original && applyConditionalRequest(original, req.headers as Record<string, string | string[] | undefined>);
 		if (!response) return false;
 
 		options?.emitter?.emit("hit", {
