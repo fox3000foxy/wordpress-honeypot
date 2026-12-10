@@ -14,7 +14,7 @@ function loadRaw(rel: string): string | null {
 }
 
 function cacheKey(rel: string, c: SiteConfig): string {
-	return `${rel}|${c.domain}|${c.siteName}|${c.dbName}|${c.dbUser}|${c.dbPassword}|${c.adminEmail}|${c.vpsIp}|${c.sshPort}|${c.webroot}|${c.themeName}`;
+	return JSON.stringify([rel, c.domain, c.siteName, c.dbName, c.dbUser, c.dbPassword, c.adminEmail, c.vpsIp, c.sshPort, c.webroot, c.themeName]);
 }
 
 function fill(tpl: string, c: SiteConfig): string {
