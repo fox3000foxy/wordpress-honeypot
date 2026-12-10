@@ -19,6 +19,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
+      - run: npm run build:files
       - run: npm run typecheck
 
   lint:
@@ -30,7 +31,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - run: npm run lint
+      - run: npm exec -- biome lint ./src
 
   tests:
     runs-on: ubuntu-latest
@@ -41,6 +42,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
+      - run: npm run build:files
       - run: npm test
 
   package:
