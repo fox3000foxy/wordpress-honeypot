@@ -25,6 +25,11 @@ describe("node HTTP integration", () => {
           expect(await response.text()).toBe("application");
         }
       }
+      for (const path of ["/wp-login.php%2Fextra", "/wp-login.php%252Fextra", "/wp-login.php%00"]) {
+        const response = await fetch(base + path);
+        expect(response.status).toBe(202);
+        expect(await response.text()).toBe("application");
+      }
       const get = await fetch(base + "/sitemap-0.xml");
       const head = await fetch(base + "/sitemap-0.xml", { method: "HEAD" });
       expect(get.status).toBe(200);

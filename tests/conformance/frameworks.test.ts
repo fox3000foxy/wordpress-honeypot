@@ -92,3 +92,20 @@ it("keeps registered Fastify hooks inside their plugin scope", async () => {
     expect(outside.statusCode).toBe(404);
   } finally { await app.close(); }
 });
+
+it.each(["express", "koa", "hono", "fastify"] as const)("does not alias encoded paths in %s", async (framework) => {
+  const paths = ["/wp-login.php%2Fextra", "/wp-login.php%252Fextra", "/wp-login.php%00"];
+  if (framework === "express") {
+    const app = express(); app.use(expressMiddleware(config)); app.use((_req, res) => res.status(202).send("application"));
+    await withServer(createServer(app), async (call) => { for (const path of paths) { const r = await call(path); expect(r.status).toBe(202); } });
+  } else if (framework === "koa") {
+    const app = new Koa(); app.use(koaMiddleware(config)); app.use((ctx) => { ctx.status = 202; ctx.body = "application"; });
+    await withServer(createServer(app.callback()), async (call) => { for (const path of paths) { const r = await call(path); expect(r.status).toBe(202); } });
+  } else if (framework === "hono") {
+    const app = new Hono(); app.use("*", honoMiddleware(config)); app.all("*", (c) => c.text("application", 202));
+    for (const path of paths) { const r = await app.request(path); expect(r.status).toBe(202); }
+  } else {
+    const app = Fastify(); fastifyPlugin(app, config); app.all("/*", (_req, reply) => reply.code(202).send("application"));
+    try { for (const path of paths) { const r = await app.inject({ url: path }); expect(r.statusCode).toBe(202); } } finally { await app.close(); }
+  }
+});
