@@ -1,0 +1,66 @@
+import { createServer } from "node:http";
+import { describe, expect, it } from "vitest";
+import express from "express";
+import Fastify from "fastify";
+import { Hono } from "hono";
+import Koa from "koa";
+import { expressMiddleware } from "../../src/adapters/express.js";
+import { fastifyPlugin } from "../../src/adapters/fastify.js";
+import { honoMiddleware } from "../../src/adapters/hono.js";
+import { koaMiddleware } from "../../src/adapters/koa.js";
+
+const config = { domain: "test.example" };
+const options = { exclude: ["/wp-login.php"] };
+async function verify(call: (path: string, method?: string) => Promise<Response>) {
+  for (const path of ["/custom-app-route", "/wp-login.php?test=1"]) {
+    const response = await call(path);
+    expect(response.status).toBe(202);
+    expect(await response.text()).toBe("application");
+  }
+  const response = await call("/sitemap-0.xml");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("application/xml");
+  expect(await response.text()).not.toBe("");
+}
+async function withServer(server: ReturnType<typeof createServer>, run: typeof verify) {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing TCP address");
+    await run((path, method) => fetch(`http://127.0.0.1:${address.port}${path}`, { method }));
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+describe("framework integration", () => {
+  it("express", async () => {
+    const app = express();
+    app.use(expressMiddleware(config, options));
+    app.use((_req, res) => { res.status(202).send("application"); });
+    await withServer(createServer(app), verify);
+  });
+  it("koa", async () => {
+    const app = new Koa();
+    app.use(koaMiddleware(config, options));
+    app.use((ctx) => { ctx.status = 202; ctx.body = "application"; });
+    await withServer(createServer(app.callback()), verify);
+  });
+  it("hono", async () => {
+    const app = new Hono();
+    app.use("*", honoMiddleware(config, options));
+    app.all("*", (c) => c.text("application", 202));
+    await verify((path, method) => app.request(path, { method }));
+  });
+  it("fastify", async () => {
+    const app = Fastify();
+    fastifyPlugin(app, { ...config, ...options });
+    app.all("/*", (_req, reply) => reply.code(202).send("application"));
+    try {
+      await verify(async (path, method) => {
+        const result = await app.inject({ url: path, method: (method || "GET") as "GET" });
+        return new Response(result.body, { status: result.statusCode, headers: result.headers as Record<string, string> });
+      });
+    } finally { await app.close(); }
+  });
+});
