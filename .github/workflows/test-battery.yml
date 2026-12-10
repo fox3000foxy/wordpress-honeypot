@@ -60,8 +60,20 @@ jobs:
       - run: npm run build
       - run: node scripts/test-package.mjs
 
+  workers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/test-workers.mjs
+
   test-battery:
-    needs: [typecheck, lint, tests, package]
+    needs: [typecheck, lint, tests, package, workers]
     runs-on: ubuntu-latest
     steps:
       - run: echo "All checks passed."

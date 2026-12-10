@@ -335,7 +335,7 @@ All files from `www/` are embedded at build time as a `Record<string, string>` m
 
 ## Cloudflare Workers
 
-Works out of the box on Cloudflare Workers — no `node:fs` required. All honeypot files are embedded at build time.
+The Hono adapter is tested locally under workerd. All honeypot files are embedded at build time, so no `node:fs` is required. Enable `nodejs_compat` when using `HoneypotEmitter`, which imports `node:events`. To reproduce the runtime smoke test, run `npm run build` followed by `node scripts/test-workers.mjs`.
 
 See [`worker-demo/`](worker-demo/) for a ready-to-deploy example using Hono:
 

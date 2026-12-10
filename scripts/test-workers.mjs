@@ -8,7 +8,7 @@ try {
   run("npm", ["pack", "--ignore-scripts", "--pack-destination", dir], process.cwd());
   const version = JSON.parse((await import("node:fs")).readFileSync("package.json", "utf8")).version;
   run("npm", ["init", "-y"]);
-  run("npm", ["install", "--no-audit", "--no-fund", "miniflare@4.20260730.0", "hono", "esbuild", `./wordpress-honeypot-${version}.tgz`]);
+  run("npm", ["install", "--no-audit", "--no-fund", "miniflare@4.20260730.0", "hono@5.0.1", "esbuild@0.28.2", `./wordpress-honeypot-${version}.tgz`]);
   writeFileSync(join(dir, "worker.mjs"), `import { Hono } from 'hono';
 import { honoMiddleware } from 'wordpress-honeypot/hono';
 const app = new Hono();
