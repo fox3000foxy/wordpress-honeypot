@@ -20,6 +20,10 @@ jobs:
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
-      - run: npm install
+      - run: npm ci
       - run: npm run build --if-present
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: node scripts/test-package.mjs
       - run: npm publish
