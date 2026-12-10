@@ -19,6 +19,13 @@ try {
     run(process.execPath, ["-e", `require(${name})`], dir);
     console.log(`Package imports OK: ${entry || "core"}`);
   }
+  const fixture = JSON.stringify({ domain: "fixture.example", dbName: "fixture_database", dbUser: "fixture_user", dbPassword: "PUBLIC_TEST_FIXTURE" });
+  const render = (esm) => execFileSync(process.execPath, esm ? ["--input-type=module", "-e", `import { getResponse } from "wordpress-honeypot"; process.stdout.write(getResponse(${fixture}, "/wp-config.php").body);`] : ["-e", `const { getResponse } = require("wordpress-honeypot"); process.stdout.write(getResponse(${fixture}, "/wp-config.php").body);`], { cwd: dir, encoding: "utf8" });
+  const first = render(true);
+  if (!first.includes("PUBLIC_TEST_FIXTURE") || first !== render(true) || first !== render(false)) {
+    throw new Error("Public fixture differs between independent processes or module formats");
+  }
+  console.log("Public fixture stable across independent processes and module formats");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
