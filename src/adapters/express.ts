@@ -1,4 +1,4 @@
-import { detectDomain, getHoneypotResponse, getPhpHeaders } from "../core.js";
+import { detectDomain, getHoneypotResponse } from "../core.js";
 import type { HoneypotEmitter } from "../emitter.js";
 import type { SiteConfig } from "../types.js";
 
@@ -81,7 +81,7 @@ export function expressMiddleware(
 			method: req.method || "GET",
 		});
 
-		const headers = { ...response.headers, ...getPhpHeaders(cfg) };
+		const headers = response.headers;
 		for (const [key, value] of Object.entries(headers)) {
 			res.setHeader(key, value);
 		}

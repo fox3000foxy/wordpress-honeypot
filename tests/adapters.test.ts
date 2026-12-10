@@ -121,3 +121,15 @@ describe("expressMiddleware", () => {
     expect(res._body).toContain("DB_NAME");
   });
 });
+
+it("uses the headers returned by the response engine", async () => {
+  const core = await import("../src/core.js");
+  const spy = vi.spyOn(core, "getHoneypotResponse").mockReturnValue({ status: 200, headers: { ETag: '"fixed-test"' }, body: "test" });
+  try {
+    const res = mockExpressRes();
+    expressMiddleware(config)(mockExpressReq("/test"), res, vi.fn());
+    expect(res._headers.ETag).toBe('"fixed-test"');
+  } finally {
+    spy.mockRestore();
+  }
+});
