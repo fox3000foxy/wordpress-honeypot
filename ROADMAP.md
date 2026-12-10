@@ -34,7 +34,7 @@
 
 - [x] Compare published v1.1.2 and v1.2.0 under identical benchmark conditions.
 - [ ] Measure cold starts, warm requests, memory and CPU usage.
-- [ ] Document reproducible results and investigate regressions.
+- [x] Document reproducible results and investigate regressions.
 
 ### Security and maintenance
 
