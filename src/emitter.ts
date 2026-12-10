@@ -6,7 +6,7 @@ import { EventEmitter } from "node:events";
 export interface HoneypotHit {
 	/** The endpoint that was requested (e.g. `"/.env.production"`). */
 	endpoint: string;
-	/** Client IP address (from `X-Forwarded-For` or `CF-Connecting-IP` or socket). */
+	/** Reported client IP from forwarded headers; untrusted unless verified by a trusted proxy. */
 	ip: string | undefined;
 	/** Request User-Agent header. */
 	userAgent: string | undefined;

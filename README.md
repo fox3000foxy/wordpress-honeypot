@@ -133,7 +133,7 @@ server.listen(8080);
 
 ## Configuration
 
-**Security:** All configuration values used in response templates are public decoy data. Never pass production passwords, API keys, private keys, or other real credentials. Use a dedicated configuration rather than copying application environment variables. Configure an explicit domain when deploying behind an untrusted proxy.
+**Security:** All configuration values used in response templates are public decoy data. Never pass production passwords, API keys, private keys, or other real credentials. Use a dedicated configuration rather than copying application environment variables. Configure an explicit domain when deploying behind an untrusted proxy. Forwarded IP headers are untrusted unless your reverse proxy strips incoming values and sets its own. Do not use honeypot hit IPs for authentication or automatic blocking without independent verification. Hit URLs and headers may contain sensitive or attacker-controlled data; redact them before persistent logging and apply a retention policy.
 
 `SiteConfig` controls the **fake values** injected into honeypot templates. It has no effect on your actual server, database, or infrastructure — it only determines what appears in the deceptive responses served to scanners.
 
