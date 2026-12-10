@@ -1,0 +1,33 @@
+import { createServer } from "node:http";
+import { describe, expect, it } from "vitest";
+import { nodeHttpHandler } from "../../src/adapters/node-http.js";
+
+describe("node HTTP integration", () => {
+  it("preserves application routes and handles HEAD without a body", async () => {
+    const handler = nodeHttpHandler({ domain: "test.example" }, { exclude: ["/wp-login.php"] });
+    const server = createServer((req, res) => {
+      if (!handler(req, res)) { res.statusCode = 202; res.end("application"); }
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("Missing TCP address");
+      const base = `http://127.0.0.1:${address.port}`;
+      for (const path of ["/custom-app-route", "/wp-login.php?test=1"]) {
+        const response = await fetch(base + path);
+        expect(response.status).toBe(202);
+        expect(await response.text()).toBe("application");
+      }
+      const get = await fetch(base + "/sitemap-0.xml");
+      const head = await fetch(base + "/sitemap-0.xml", { method: "HEAD" });
+      expect(get.status).toBe(200);
+      expect(head.status).toBe(get.status);
+      expect(head.headers.get("content-type")).toBe(get.headers.get("content-type"));
+      expect(await get.text()).not.toBe("");
+      expect(await head.text()).toBe("");
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
