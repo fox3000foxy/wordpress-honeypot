@@ -91,7 +91,7 @@ export function koaMiddleware(
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
-		const response = original && applyConditionalRequest(original, ctx.request.headers ?? {});
+		const response = original && applyConditionalRequest(original, ctx.request.headers ?? {}, ctx.method);
 		if (!response) {
 			return next();
 		}

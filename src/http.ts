@@ -4,6 +4,7 @@ import type { HoneypotResponse } from "./types.js";
 export function applyConditionalRequest(
   response: HoneypotResponse,
   requestHeaders: Record<string, string | string[] | undefined>,
+  method = "GET",
 ): HoneypotResponse {
   const body = response.body;
   // Stable non-cryptographic validator: this is a cache validator, not a security hash.
@@ -25,7 +26,7 @@ export function applyConditionalRequest(
   const matches = candidates.includes("*") || candidates.some((candidate) => candidate === etag || candidate.replace(/^W\//, "") === etag.replace(/^W\//, ""));
   if (response.status === 200 && matches) {
     delete headers["Content-Length"];
-    return { status: 304, headers, body: "" };
+    return { status: method === "GET" || method === "HEAD" ? 304 : 412, headers, body: "" };
   }
   return { ...response, headers };
 }

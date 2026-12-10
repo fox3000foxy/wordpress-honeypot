@@ -98,7 +98,7 @@ export function nodeHttpHandler(
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
-		const response = original && applyConditionalRequest(original, req.headers as Record<string, string | string[] | undefined>);
+		const response = original && applyConditionalRequest(original, req.headers as Record<string, string | string[] | undefined>, req.method);
 		if (!response) return false;
 
 		if (options?.emitter) {

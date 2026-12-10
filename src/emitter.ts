@@ -122,7 +122,7 @@ function cleanUrl(value: string): string {
  * Removes C0/DEL/C1 control characters, U+2028/U+2029 separators
  * (CR/LF log injection), truncates every field to
  * a conservative bound, and strips query strings/fragments from `url` and
- * `endpoint`. Server-generated fields (`timestamp`) pass through unchanged.
+ * `endpoint` and `referer`. Server-generated fields (`timestamp`) pass through unchanged.
  */
 export function sanitizeHit(hit: HoneypotHit): HoneypotHit {
 	return {
@@ -135,7 +135,7 @@ export function sanitizeHit(hit: HoneypotHit): HoneypotHit {
 		referer:
 			hit.referer === undefined
 				? undefined
-				: cleanField(hit.referer, MAX_HIT_HEADER_LENGTH),
+				: cleanField(hit.referer.split(/[?#]/, 1)[0] ?? "", MAX_HIT_HEADER_LENGTH),
 		url: cleanUrl(hit.url),
 		timestamp: hit.timestamp,
 		method: cleanField(hit.method, MAX_HIT_METHOD_LENGTH),

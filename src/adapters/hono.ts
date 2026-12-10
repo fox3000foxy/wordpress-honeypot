@@ -94,7 +94,7 @@ export function honoMiddleware(
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
-		const response = original && applyConditionalRequest(original, rawHeaders);
+		const response = original && applyConditionalRequest(original, rawHeaders, c.req.method);
 		if (!response) {
 			return next();
 		}

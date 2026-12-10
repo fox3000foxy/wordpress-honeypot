@@ -102,7 +102,7 @@ describe("hit event sanitization", () => {
 			endpoint: "/wp-login.php?password=s3cret&token=abc",
 			ip: undefined,
 			userAgent: undefined,
-			referer: undefined,
+			referer: "https://example.invalid/path?token=TEST_ONLY#fragment",
 			url: "/wp-login.php?password=s3cret&token=abc#frag",
 			timestamp: "2026-01-01T00:00:00.000Z",
 			method: "GET",
@@ -110,6 +110,7 @@ describe("hit event sanitization", () => {
 		expect(hit.endpoint).toBe("/wp-login.php");
 		expect(hit.url).toBe("/wp-login.php");
 		expect(hit.url).not.toContain("s3cret");
+		expect(hit.referer).toBe("https://example.invalid/path");
 	});
 
 	it("truncates every attacker-controlled field to a conservative bound", () => {

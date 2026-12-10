@@ -93,7 +93,7 @@ export function fastifyPlugin(
 		const cfg = resolveConfig(config, detected);
 
 		const original = getHoneypotResponse(cfg, endpoint);
-		const response = original && applyConditionalRequest(original, req.headers ?? {});
+		const response = original && applyConditionalRequest(original, req.headers ?? {}, req.method);
 		if (!response) return;
 
 		if (emitter) {

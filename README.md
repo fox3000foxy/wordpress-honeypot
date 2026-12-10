@@ -145,7 +145,7 @@ app.use(expressMiddleware({}, { trustProxy: true }));  // opt-in forwarded-host 
 ```
 
 **Hit sanitization:** `hit` events are sanitized before emission — query strings
-(which may contain sensitive values) are stripped from `url`/`endpoint`, control
+(which may contain sensitive values) are stripped from `url`/`endpoint`/`referer`, control
 characters (CR/LF log injection) are removed, and every attacker-controlled
 field is truncated to a conservative bound. Redact values again before
 persistent logging.
@@ -564,8 +564,7 @@ curl -s https://yourdomain.com/robots.txt
 
 ## Migrating from 1.2.0
 
-The hardening release keeps response bodies unchanged but tightens trust
-boundaries. Update callers as follows:
+The hardening release tightens trust boundaries and removes third-party tracking from bundled pages. Update callers as follows:
 
 - **Forwarded host is opt-in.** `detectDomain()` and every framework adapter
   now honor only the `Host` header by default. `X-Forwarded-Host` is ignored
@@ -574,7 +573,7 @@ boundaries. Update callers as follows:
   headers and sets its own. An explicitly configured `domain` still wins over
   auto-detection. If you relied on forwarded-host detection, pass
   `trustProxy: true` explicitly.
-- **Hit events are sanitized.** `hit.url` and `hit.endpoint` no longer carry
+- **Hit events are sanitized.** `hit.url`, `hit.endpoint` and `hit.referer` no longer carry
   query strings or fragments (they may contain sensitive values), control
   characters (C0, DEL, C1, U+2028/U+2029) are stripped from every
   attacker-controlled field, and each field is truncated to a conservative
