@@ -31,7 +31,19 @@ async function verify(call: (path: string, method?: string) => Promise<Response>
   const head = await call("/sitemap-0.xml", "HEAD");
   expect(head.status).toBe(response.status);
   expect(head.headers.get("content-type")).toBe(response.headers.get("content-type"));
+  expect(head.headers.get("content-length")).toBe(response.headers.get("content-length"));
   expect(await head.text()).toBe("");
+  const login = await call("/sitemap-0.xml");
+  for (const method of ["POST", "PUT", "DELETE", "OPTIONS"]) {
+    const result = await call("/sitemap-0.xml", method);
+    expect(result.status).toBe(200);
+    expect(result.headers.get("content-type")).toBe(login.headers.get("content-type"));
+    expect(await result.text()).toBe(await login.clone().text());
+  }
+  const loginHead = await call("/sitemap-0.xml", "HEAD");
+  expect(loginHead.status).toBe(login.status);
+  expect(loginHead.headers.get("content-length")).toBe(login.headers.get("content-length"));
+  expect(await loginHead.text()).toBe("");
 }
 async function withServer(server: ReturnType<typeof createServer>, run: typeof verify) {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

@@ -81,6 +81,7 @@ export function nodeHttpHandler(
 			res.setHeader(key, value);
 		}
 
+		res.setHeader("Content-Length", Buffer.byteLength(response.body));
 		res.writeHead(response.status);
 		res.end(response.body);
 		return true;

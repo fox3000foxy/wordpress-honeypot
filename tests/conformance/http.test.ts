@@ -35,8 +35,13 @@ describe("node HTTP integration", () => {
       expect(get.status).toBe(200);
       expect(head.status).toBe(get.status);
       expect(head.headers.get("content-type")).toBe(get.headers.get("content-type"));
+      expect(head.headers.get("content-length")).toBe(get.headers.get("content-length"));
       expect(await get.text()).not.toBe("");
       expect(await head.text()).toBe("");
+      const loginGet = await fetch(base + "/wp-login.php");
+      const loginHead = await fetch(base + "/wp-login.php", { method: "HEAD" });
+      expect(loginHead.status).toBe(loginGet.status);
+      expect(await loginHead.text()).toBe("");
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
