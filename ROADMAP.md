@@ -19,10 +19,10 @@
 - [ ] Document deployment-managed, persistent public fixture configuration per domain.
 - [ ] Validate isolation between configured instances and stability across restarts.
 - [ ] Evaluate explicit fixture updates without automatic rotation or real credentials.
-- [ ] Generate clearly non-operational public test fixtures automatically at initialization, scoped to each configured domain.
+- [x] Generate clearly non-operational public test fixtures on explicit initialization, scoped to each configured domain.
 - [ ] Define deployment-managed persistence and consistent reuse across requests, restarts and templates.
 - [ ] Support optional explicit fixture rotation and verify Node.js and Cloudflare Workers compatibility.
-- [ ] Test generated fixture isolation, stability and non-operational properties.
+- [x] Test generated fixture isolation, stability and non-operational properties.
 
 ### HTTP correctness
 

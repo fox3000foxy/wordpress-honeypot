@@ -558,3 +558,23 @@ npx biome format src/ # Format source files
 ## License
 
 MIT
+
+### Optional integration-test fixtures
+
+`createTestFixture()` generates **non-operational public test data**. It does not
+change the package defaults and must not be used as credentials.
+
+```ts
+import { createTestFixture, getResponse } from "wordpress-honeypot";
+
+// Store this seed in your deployment configuration, never generate it per request.
+const config = createTestFixture("staging.example", "stable-fixture-seed");
+const response = getResponse(config, "/wp-config.php");
+
+// Increment the optional revision only when deliberately changing test data.
+const revised = createTestFixture("staging.example", "stable-fixture-seed", 1);
+```
+
+The generator performs no disk I/O, uses no Node-specific APIs, and produces
+the same configuration for identical arguments. It does not store a seed,
+automatically rotate, or create working credentials.

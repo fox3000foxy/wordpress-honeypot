@@ -95,3 +95,6 @@ export type { MockupPath } from "./files.generated.js";
 // Emitter
 export { HoneypotEmitter } from "./emitter.js";
 export type { HoneypotEvents, HoneypotHit } from "./emitter.js";
+
+// Explicitly non-operational fixtures for integration tests.
+export { createTestFixture } from "./fixtures.js";
