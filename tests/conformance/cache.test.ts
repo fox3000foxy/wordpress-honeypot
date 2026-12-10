@@ -8,3 +8,9 @@ it("isolates cache entries containing separator characters", () => {
   expect(first).toContain("alpha|beta");
   expect(second).toContain("beta|gamma");
 });
+
+it("does not reinterpret configured values as template placeholders", () => {
+  const body = loadWww("wp-config.php", { domain: "literal.example", dbName: "fox3k_literal", themeName: "other" });
+  expect(body).toContain("fox3k_literal");
+  expect(body).not.toContain("other_literal");
+});

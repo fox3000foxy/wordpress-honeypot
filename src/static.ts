@@ -54,11 +54,9 @@ function fill(tpl: string, c: SiteConfig): string {
 		["fox3k", themeName],
 	];
 
-	let result = tpl;
-	for (const [search, replacement] of replacements) {
-		result = result.replaceAll(search, replacement);
-	}
-	return result;
+	const values = new Map(replacements);
+	const pattern = new RegExp(replacements.map(([search]) => search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+	return tpl.replace(pattern, (match) => values.get(match)!);
 }
 
 function normalize(rel: string): string {
