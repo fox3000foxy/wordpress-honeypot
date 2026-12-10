@@ -18,6 +18,13 @@ describe("node HTTP integration", () => {
         expect(response.status).toBe(202);
         expect(await response.text()).toBe("application");
       }
+      for (const method of ["POST", "PUT", "DELETE", "OPTIONS"]) {
+        for (const path of ["/custom-app-route", "/wp-login.php?test=1"]) {
+          const response = await fetch(base + path, { method });
+          expect(response.status).toBe(202);
+          expect(await response.text()).toBe("application");
+        }
+      }
       const get = await fetch(base + "/sitemap-0.xml");
       const head = await fetch(base + "/sitemap-0.xml", { method: "HEAD" });
       expect(get.status).toBe(200);

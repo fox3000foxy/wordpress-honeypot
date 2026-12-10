@@ -17,6 +17,13 @@ async function verify(call: (path: string, method?: string) => Promise<Response>
     expect(response.status).toBe(202);
     expect(await response.text()).toBe("application");
   }
+  for (const method of ["POST", "PUT", "DELETE", "OPTIONS"]) {
+    for (const path of ["/custom-app-route", "/wp-login.php?test=1"]) {
+      const response = await call(path, method);
+      expect(response.status).toBe(202);
+      expect(await response.text()).toBe("application");
+    }
+  }
   const response = await call("/sitemap-0.xml");
   expect(response.status).toBe(200);
   expect(response.headers.get("content-type")).toContain("application/xml");
