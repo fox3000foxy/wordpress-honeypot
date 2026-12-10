@@ -21,6 +21,10 @@ async function verify(call: (path: string, method?: string) => Promise<Response>
   expect(response.status).toBe(200);
   expect(response.headers.get("content-type")).toContain("application/xml");
   expect(await response.text()).not.toBe("");
+  const head = await call("/sitemap-0.xml", "HEAD");
+  expect(head.status).toBe(response.status);
+  expect(head.headers.get("content-type")).toBe(response.headers.get("content-type"));
+  expect(await head.text()).toBe("");
 }
 async function withServer(server: ReturnType<typeof createServer>, run: typeof verify) {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -59,7 +63,8 @@ describe("framework integration", () => {
     try {
       await verify(async (path, method) => {
         const result = await app.inject({ url: path, method: (method || "GET") as "GET" });
-        return new Response(result.body, { status: result.statusCode, headers: result.headers as Record<string, string> });
+        if (method === "HEAD") expect(result.body).toBe("");
+        return new Response(method === "HEAD" ? null : result.body, { status: result.statusCode, headers: result.headers as Record<string, string> });
       });
     } finally { await app.close(); }
   });
