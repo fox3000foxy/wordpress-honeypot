@@ -11,8 +11,10 @@ function walk(dir: string): string[] {
 		const full = join(dir, e.name);
 		if (e.isDirectory()) {
 			files.push(...walk(full));
-		} else {
+		} else if (e.isFile()) {
 			files.push(full);
+		} else {
+			throw new Error(`Unsupported asset type: ${relative(WWW, full)}`);
 		}
 	}
 	return files;

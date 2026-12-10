@@ -13,7 +13,7 @@ Serves fake but believable WordPress responses — config files, debug logs, dat
 - **Parameterized via `SiteConfig`**: domain, DB credentials, server details — all configurable, auto-detected from request headers
 - **Only intercepts known paths**: routes defined after `app.use(honeypot)` are never shadowed
 - **Realistic headers**: `X-Powered-By: PHP/7.4.33`, `Server: Apache/2.4.51 (Debian)`, `X-Backend-Server: web-01`
-- **MockupPaths**: type-safe constants for all 1500+ embedded files
+- **MockupPaths**: type-safe constants for all embedded files
 
 ## Install
 
@@ -329,7 +329,7 @@ The middleware uses `classifySpecific()` to check if a path is a known honeypot 
 
 ### Embedded Files
 
-All 1500+ files from `www/` are embedded at build time as a `Record<string, string>` map. No `node:fs` required — works on Cloudflare Workers, Deno, and other edge runtimes.
+All files from `www/` are embedded at build time as a `Record<string, string>` map. No `node:fs` required — works on Cloudflare Workers, Deno, and other edge runtimes.
 
 ## Cloudflare Workers
 
