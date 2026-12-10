@@ -16,3 +16,16 @@ it("keeps explicit test revisions reproducible", () => {
   expect(createTestFixture(restored.domain, restored.seed, restored.revision)).toEqual(before);
   expect(before).not.toEqual(createTestFixture(record.domain, record.seed, 0));
 });
+
+it("keeps independent serialized test records isolated", () => {
+  const records = [
+    { domain: "alpha.example", seed: "integration-test", revision: 0 },
+    { domain: "beta.example", seed: "integration-test", revision: 0 },
+  ];
+  const restored = JSON.parse(JSON.stringify(records)) as typeof records;
+  const configs = restored.map(({ domain, seed, revision }) => createTestFixture(domain, seed, revision));
+  expect(configs[0]?.domain).toBe("alpha.example");
+  expect(configs[1]?.domain).toBe("beta.example");
+  expect(configs[0]).not.toEqual(configs[1]);
+  expect(configs.every((config) => config.dbPassword?.startsWith("NON_OPERATIONAL_TEST_ONLY_"))).toBe(true);
+});
