@@ -578,3 +578,10 @@ const revised = createTestFixture("staging.example", "stable-fixture-seed", 1);
 The generator performs no disk I/O, uses no Node-specific APIs, and produces
 the same configuration for identical arguments. It does not store a seed,
 automatically rotate, or create working credentials.
+
+For integration tests, a deployment can retain a plain JSON record such as
+`{"domain":"staging.example","seed":"integration-test","revision":0}`.
+Keep this record outside request handling and restore the same arguments when
+initializing a test. Update the revision explicitly when changing test data.
+The package does not read or write deployment storage, and this record is not
+an authentication secret.
