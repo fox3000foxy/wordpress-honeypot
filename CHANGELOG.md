@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.0.0 (unreleased)
+
+### Breaking changes
+
+- Forwarded host detection is opt-in via `trustProxy`; explicit domains still take precedence.
+- Hit events redact query strings and fragments from URLs, endpoints and referers, strip control characters and bound field lengths. Counter keys use sanitized endpoints.
+- Paths longer than 2048 characters pass through to the application.
+- Embedded assets are restricted to the served-file allowlist; consumers of the raw asset API must review the reduced path set.
+
+### Runtime and security
+
+- Validate malformed host headers and request paths; preserve application route isolation.
+- Align HEAD responses and conditional response handling across all five adapters. Matching validators return 304 for GET/HEAD and 412 for other methods.
+- Add weak ETags and response security headers; remove unstable Last-Modified values.
+- Remove third-party tracking from affected pages and document proxy trust and logging migration.
+- Add explicit, deterministic, non-operational public test fixtures with deployment-managed settings and revisions. No automatic rotation or storage is provided.
+
+### Tests and tooling
+
+- Expand coverage from 160 to 256 tests, including malformed inputs, encoded paths, Fastify encapsulation, fixture persistence, asset allowlist and log sanitization.
+- Verify clean builds, ESM/CommonJS imports and local Cloudflare Workers compatibility.
+- Record reproducible published-version benchmarks, including cold processes and route-specific measurements; no general speedup is claimed.
+- Document migration from 1.2.0 and maintain the release roadmap.
+
+### Validation limits
+
+- Real staging deployment has not been performed. GitGuardian reports an unresolved alert; its individual findings have not been independently confirmed.
+
 ## 1.2.0
 
 ### Runtime fixes

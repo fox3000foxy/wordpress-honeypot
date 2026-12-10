@@ -6,21 +6,21 @@
 - Cloudflare Workers smoke tests and automated npm publication.
 - Core and local HTTP benchmark scripts.
 
-## Next milestone: v1.3.0 (tentative)
+## Next milestone: v2.0.0 (release candidate)
 
 ### Deployment validation
 
 - [x] Install the published npm package in a clean environment.
 - [ ] Validate application route isolation in a controlled staging deployment.
-- [ ] Verify documented configuration and upgrade instructions.
+- [x] Verify documented configuration and upgrade instructions.
 
 ### Public synthetic configuration
 
 - [x] Document deployment-managed, persistent public fixture configuration per domain.
-- [ ] Validate isolation between configured instances and stability across restarts.
-- [ ] Evaluate explicit fixture updates without automatic rotation or real credentials.
+- [x] Validate isolation between configured instances and stability across restarts.
+- [x] Evaluate explicit fixture updates without automatic rotation or real credentials.
 - [x] Generate clearly non-operational public test fixtures on explicit initialization, scoped to each configured domain.
-- [ ] Define deployment-managed persistence and consistent reuse across requests, restarts and templates.
+- [x] Define deployment-managed persistence and consistent reuse across requests, restarts and templates.
 - [x] Support optional explicit fixture rotation and verify Node.js and Cloudflare Workers compatibility.
 - [x] Test generated fixture isolation, stability and non-operational properties.
 
@@ -38,9 +38,9 @@
 
 ### Security and maintenance
 
-- [ ] Review request handling, proxy trust, logging and resource bounds.
-- [ ] Review embedded assets for accidental sensitive data and executable content.
-- [ ] Recheck dependencies and package contents.
+- [x] Review request handling, proxy trust, logging and resource bounds.
+- [x] Review embedded assets for accidental sensitive data and executable content.
+- [x] Recheck dependencies and package contents.
 
 ### Release checklist
 
@@ -50,3 +50,5 @@
 - [ ] Verify automated npm publication and the latest dist-tag.
 
 No release date is committed. Generated fixtures must be non-operational public test data; real credentials and detection-evasion optimizations are outside the scope.
+
+Release remains pending final CI, package comparison and review of the unresolved GitGuardian alert. Staging deployment has not been performed.
