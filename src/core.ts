@@ -777,7 +777,8 @@ export function detectDomain(req: {
 	if (!req.headers) return undefined;
 	const host = req.headers["x-forwarded-host"] || req.headers.host;
 	if (!host) return undefined;
-	const h = Array.isArray(host) ? (host[0] ?? "") : host;
+	const h = Array.isArray(host) ? host[0] : host;
+	if (typeof h !== "string") return undefined;
 	const domain = h.trim().replace(/:\d+$/, "").toLowerCase().replace(/^www\./, "");
 	if (domain.length > 253 || !domain.split(".").every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
 		return undefined;
